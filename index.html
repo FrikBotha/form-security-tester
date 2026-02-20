@@ -738,10 +738,10 @@ async function testDataHandling(config, signal) {
         const xssPayload = { ...config.payload };
         const firstKey = Object.keys(xssPayload)[0];
         if (firstKey) {
-            xssPayload[firstKey] = '<script>alert(1)</script>';
+            xssPayload[firstKey] = '<scr' + 'ipt>alert(1)</scr' + 'ipt>';
             const xssConfig = { ...config, payload: xssPayload };
             const r = await sendRequest(xssConfig, {}, signal);
-            if (r.body.includes('<script>alert(1)</script>')) {
+            if (r.body.includes('<scr' + 'ipt>alert(1)</scr' + 'ipt>')) {
                 results.push({
                     id: 'xss-reflect', status: 'fail',
                     title: 'Reflected XSS — script tag echoed unescaped',
