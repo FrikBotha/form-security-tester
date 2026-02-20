@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Endpoint Security Tester</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface2: #232733;
+            --border: #2e3345;
+            --text: #e1e4ed;
+            --muted: #8b90a0;
+            --accent: #6c8cff;
+            --accent-dim: #3d5299;
+            --red: #ff5c5c;
+            --red-dim: #3a1f1f;
+            --green: #4ade80;
+            --green-dim: #1a3a2a;
+            --yellow: #facc15;
+            --yellow-dim: #3a351a;
+            --orange: #fb923c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container { max-width: 960px; margin: 0 auto; }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--accent);
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.8rem;
+            margin-bottom: 24px;
+        }
+
+        .warning-banner {
+            background: var(--yellow-dim);
+            border: 1px solid #554a1a;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 0.75rem;
+            color: var(--yellow);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .panel-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            color: var(--text);
+        }
+
+        label {
+            display: block;
+            font-size: 0.72rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 8px 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.82rem;
+            margin-bottom: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+
+        textarea { resize: vertical; min-height: 60px; }
+
+        .row { display: flex; gap: 12px; }
+        .row > * { flex: 1; }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-danger { background: var(--red); color: #fff; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .test-result {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .test-result-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            user-select: none;
+        }
+
+        .test-result-header:hover { background: rgba(255,255,255,0.02); }
+
+        .badge {
+            font-size: 0.65rem;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            flex-shrink: 0;
+        }
+
+        .badge-pass { background: var(--green-dim); color: var(--green); }
+        .badge-fail { background: var(--red-dim); color: var(--red); }
+        .badge-warn { background: var(--yellow-dim); color: var(--yellow); }
+        .badge-info { background: rgba(108,140,255,0.15); color: var(--accent); }
+
+        .test-result-title { flex: 1; }
+
+        .test-result-body {
+            display: none;
+            padding: 0 12px 10px;
+            font-size: 0.75rem;
+            color: var(--muted);
+            line-height: 1.6;
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+            margin-top: 2px;
+        }
+
+        .test-result.open .test-result-body { display: block; }
+
+        .chevron {
+            font-size: 0.65rem;
+            color: var(--muted);
+            transition: transform 0.2s;
+        }
+
+        .test-result.open .chevron { transform: rotate(90deg); }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--surface2);
+            border-radius: 2px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .summary-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            font-size: 0.78rem;
+        }
+
+        .summary-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden { display: none; }
+
+        code {
+            background: var(--bg);
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+        }
+
+        .detail-pre {
+            background: var(--bg);
+            border-radius: 4px;
+            padding: 8px 10px;
+            margin-top: 6px;
+            overflow-x: auto;
+            font-size: 0.72rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            padding: 8px 16px;
+            font-size: 0.78rem;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-family: inherit;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+        }
+
+        .tab:hover { color: var(--text); }
+        .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Form Endpoint Security Tester</h1>
+        <p class="subtitle">Test your web forms for bot protection, transport security, and data handling</p>
+
+        <div class="warning-banner">
+            ⚠ Authorized testing only. Use this tool only on endpoints you own or have explicit permission to test.
+        </div>
+
+        <!-- Config Panel -->
+        <div class="panel">
+            <div class="panel-title">Endpoint Configuration</div>
+            <label>Target URL</label>
+            <input type="url" id="targetUrl" placeholder="https://example.com/api/submit">
+
+            <div class="row">
+                <div>
+                    <label>HTTP Method</label>
+                    <select id="httpMethod">
+                        <option value="POST">POST</option>
+                        <option value="GET">GET</option>
+                        <option value="PUT">PUT</option>
+                        <option value="PATCH">PATCH</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Content Type</label>
+                    <select id="contentType">
+                        <option value="application/json">JSON</option>
+                        <option value="application/x-www-form-urlencoded">Form URL-Encoded</option>
+                        <option value="multipart/form-data">Multipart Form Data</option>
+                    </select>
+                </div>
+            </div>
+
+            <label>Request Headers (JSON, optional)</label>
+            <textarea id="customHeaders" placeholder='{"Authorization": "Bearer token123"}'></textarea>
+
+            <label>Form Payload (JSON key-value pairs)</label>
+            <textarea id="formPayload" rows="4" placeholder='{"name": "Test User", "email": "test@example.com", "message": "Hello"}'></textarea>
+
+            <div class="tabs">
+                <button class="tab active" data-tab="all" onclick="selectTab(this)">All Tests</button>
+                <button class="tab" data-tab="spam" onclick="selectTab(this)">Bot/Spam Protection</button>
+                <button class="tab" data-tab="transport" onclick="selectTab(this)">Transport Security</button>
+                <button class="tab" data-tab="storage" onclick="selectTab(this)">Data Handling</button>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-primary" id="runBtn" onclick="runTests()">Run Tests</button>
+                <button class="btn btn-outline" onclick="clearResults()">Clear Results</button>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="panel hidden" id="resultsPanel">
+            <div class="results-header">
+                <div class="panel-title" id="resultsTitle">Running tests...</div>
+                <div id="spinnerWrap"><span class="spinner"></span></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="summary-row hidden" id="summaryRow">
+                <div class="summary-item"><div class="dot" style="background:var(--green)"></div> <span id="passCount">0</span> Passed</div>
+                <div class="summary-item"><div class="dot" style="background:var(--red)"></div> <span id="failCount">0</span> Failed</div>
+                <div class="summary-item"><div class="dot" style="background:var(--yellow)"></div> <span id="warnCount">0</span> Warnings</div>
+            </div>
+            <div id="resultsList"></div>
+        </div>
+    </div>
+
+<script>
+let activeTab = 'all';
+let abortController = null;
+
+function selectTab(el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    activeTab = el.dataset.tab;
+}
+
+function clearResults() {
+    document.getElementById('resultsPanel').classList.add('hidden');
+    document.getElementById('resultsList').innerHTML = '';
+    if (abortController) abortController.abort();
+}
+
+function getConfig() {
+    const url = document.getElementById('targetUrl').value.trim();
+    if (!url) throw new Error('Please enter a target URL');
+
+    let headers = {};
+    const headersRaw = document.getElementById('customHeaders').value.trim();
+    if (headersRaw) {
+        try { headers = JSON.parse(headersRaw); }
+        catch { throw new Error('Invalid JSON in custom headers'); }
+    }
+
+    let payload = {};
+    const payloadRaw = document.getElementById('formPayload').value.trim();
+    if (payloadRaw) {
+        try { payload = JSON.parse(payloadRaw); }
+        catch { throw new Error('Invalid JSON in form payload'); }
+    }
+
+    return {
+        url,
+        method: document.getElementById('httpMethod').value,
+        contentType: document.getElementById('contentType').value,
+        headers,
+        payload
+    };
+}
+
+function addResult(id, status, title, detail) {
+    const list = document.getElementById('resultsList');
+    const div = document.createElement('div');
+    div.className = 'test-result';
+    div.id = 'result-' + id;
+
+    const badgeClass = { pass: 'badge-pass', fail: 'badge-fail', warn: 'badge-warn', info: 'badge-info' }[status] || 'badge-info';
+    const badgeLabel = { pass: 'PASS', fail: 'FAIL', warn: 'WARN', info: 'INFO' }[status] || 'INFO';
+
+    div.innerHTML = `
+        <div class="test-result-header" onclick="this.parentElement.classList.toggle('open')">
+            <span class="chevron">▶</span>
+            <span class="badge ${badgeClass}">${badgeLabel}</span>
+            <span class="test-result-title">${title}</span>
+        </div>
+        <div class="test-result-body">${detail}</div>
+    `;
+    list.appendChild(div);
+}
+
+function buildBody(config) {
+    if (config.contentType === 'application/json') {
+        return JSON.stringify(config.payload);
+    }
+    if (config.contentType === 'application/x-www-form-urlencoded') {
+        return new URLSearchParams(config.payload).toString();
+    }
+    // multipart
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(config.payload)) fd.append(k, v);
+    return fd;
+}
+
+async function sendRequest(config, extraHeaders = {}, signal) {
+    const headers = { ...config.headers, ...extraHeaders };
+    if (config.contentType === 'application/json') {
+        headers['Content-Type'] = 'application/json';
+    } else if (config.contentType === 'application/x-www-form-urlencoded') {
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    }
+    // multipart: let browser set Content-Type with boundary
+
+    const opts = { method: config.method, headers, signal, mode: 'cors' };
+    if (config.method !== 'GET') {
+        opts.body = config.contentType === 'multipart/form-data' ? (() => {
+            const fd = new FormData();
+            for (const [k, v] of Object.entries(config.payload)) fd.append(k, v);
+            return fd;
+        })() : buildBody(config);
+    }
+
+    const start = performance.now();
+    const resp = await fetch(config.url, opts);
+    const elapsed = Math.round(performance.now() - start);
+    const respText = await resp.text().catch(() => '');
+    return { status: resp.status, headers: resp.headers, elapsed, body: respText, ok: resp.ok };
+}
+
+// ── Test Suites ──────────────────────────────────────
+
+async function testSpamProtection(config, signal) {
+    const results = [];
+
+    // Test 1: No CAPTCHA / challenge detection
+    try {
+        const r = await sendRequest(config, {}, signal);
+        const accepted = r.ok || r.status < 500;
+        if (accepted) {
+            results.push({
+                id: 'no-captcha', status: 'fail',
+                title: 'No bot challenge detected — form accepted plain submission',
+                detail: `The endpoint returned <code>${r.status}</code> for a direct programmatic submission without any CAPTCHA token, honeypot, or challenge response.<br><br>This means automated scripts can submit the form freely.<div class="detail-pre">Response (truncated): ${esc(r.body.slice(0, 500))}</div>`
+            });
+        } else {
+            results.push({
+                id: 'no-captcha', status: 'pass',
+                title: 'Endpoint rejected submission (possible bot protection)',
+                detail: `Returned status <code>${r.status}</code>, which may indicate server-side bot protection is in place.`
+            });
+        }
+    } catch (e) {
+        results.push({ id: 'no-captcha', status: 'info', title: 'Could not complete CAPTCHA check', detail: esc(e.message) });
+    }
+
+    // Test 2: Rate limiting — send rapid requests
+    try {
+        const count = 10;
+        let accepted = 0, rejected = 0, statuses = [];
+        for (let i = 0; i < count; i++) {
+            try {
+                const r = await sendRequest(config, {}, signal);
+                statuses.push(r.status);
+                if (r.status === 429 || r.status === 503) rejected++;
+                else accepted++;
+            } catch { rejected++; }
+        }
+        if (rejected === 0) {
+            results.push({
+                id: 'rate-limit', status: 'fail',
+                title: `No rate limiting — all ${count} rapid requests accepted`,
+                detail: `Sent ${count} requests in quick succession. All returned success codes. No <code>429 Too Many Requests</code> was observed.<br><br>Statuses: <code>${statuses.join(', ')}</code><br><br>An attacker could flood this endpoint with automated submissions.`
+            });
+        } else {
+            results.push({
+                id: 'rate-limit', status: 'pass',
+                title: `Rate limiting detected — ${rejected}/${count} requests throttled`,
+                detail: `Statuses: <code>${statuses.join(', ')}</code>`
+            });
+        }
+    } catch (e) {
+        results.push({ id: 'rate-limit', status: 'info', title: 'Rate limit test interrupted', detail: esc(e.message) });
+    }
+
+    // Test 3: Missing CSRF token
+    try {
+        const r = await sendRequest(config, {}, signal);
+        const hasCSRF = r.body.toLowerCase().includes('csrf') ||
+            r.headers.get('set-cookie')?.toLowerCase().includes('csrf') ||
+            r.headers.get('x-csrf-token');
+        if (!hasCSRF && r.ok) {
+            results.push({
+                id: 'csrf', status: 'warn',
+                title: 'No CSRF token detected in response',
+                detail: `The response did not include any CSRF token headers or cookies. If this is a session-authenticated form, it may be vulnerable to cross-site request forgery.`
+            });
+        } else if (hasCSRF) {
+            results.push({
+                id: 'csrf', status: 'pass',
+                title: 'CSRF token reference found',
+                detail: `Detected CSRF-related token in response headers or body.`
+            });
+        }
+    } catch (e) {
+        results.push({ id: 'csrf', status: 'info', title: 'CSRF check inconclusive', detail: esc(e.message) });
+    }
+
+    // Test 4: Honeypot field acceptance
+    try {
+        const honeypotPayload = { ...config.payload, _hp_field: 'bot-value', website: 'http://spam.example.com' };
+        const hpConfig = { ...config, payload: honeypotPayload };
+        const r = await sendRequest(hpConfig, {}, signal);
+        if (r.ok) {
+            results.push({
+                id: 'honeypot', status: 'warn',
+                title: 'Honeypot fields accepted — no hidden field filtering',
+                detail: `Added common honeypot fields (<code>_hp_field</code>, <code>website</code>) with values. The server accepted them (status <code>${r.status}</code>).<br><br>Legitimate forms often reject submissions where hidden honeypot fields are filled.`
+            });
+        } else {
+            results.push({
+                id: 'honeypot', status: 'pass',
+                title: 'Server rejected submission with honeypot fields',
+                detail: `Status <code>${r.status}</code> — possible honeypot-based bot filtering.`
+            });
+        }
+    } catch (e) {
+        results.push({ id: 'honeypot', status: 'info', title: 'Honeypot test inconclusive', detail: esc(e.message) });
+    }
+
+    return results;
+}
+
+async function testTransportSecurity(config, signal) {
+    const results = [];
+    const urlObj = new URL(config.url);
+
+    // Test 1: HTTPS
+    if (urlObj.protocol === 'https:') {
+        results.push({
+            id: 'https', status: 'pass',
+            title: 'Endpoint uses HTTPS',
+            detail: 'Data is transmitted over TLS. Transport encryption is in place.'
+        });
+    } else {
+        results.push({
+            id: 'https', status: 'fail',
+            title: 'Endpoint uses plain HTTP — data sent in cleartext',
+            detail: `The URL uses <code>http://</code>. All form data (including sensitive fields) is transmitted without encryption and can be intercepted by anyone on the network path.`
+        });
+    }
+
+    // Test 2: Security headers
+    try {
+        const r = await sendRequest(config, {}, signal);
+        const checks = [
+            { header: 'strict-transport-security', name: 'HSTS (Strict-Transport-Security)', critical: true },
+            { header: 'x-content-type-options', name: 'X-Content-Type-Options', critical: false },
+            { header: 'x-frame-options', name: 'X-Frame-Options', critical: false },
+            { header: 'content-security-policy', name: 'Content-Security-Policy', critical: false },
+            { header: 'x-xss-protection', name: 'X-XSS-Protection', critical: false },
+            { header: 'referrer-policy', name: 'Referrer-Policy', critical: false },
+            { header: 'permissions-policy', name: 'Permissions-Policy', critical: false },
+        ];
+
+        const missing = [], present = [];
+        for (const c of checks) {
+            if (r.headers.get(c.header)) present.push(c);
+            else missing.push(c);
+        }
+
+        const criticalMissing = missing.filter(c => c.critical);
+        if (criticalMissing.length > 0) {
+            results.push({
+                id: 'sec-headers', status: 'fail',
+                title: `Missing critical security header: ${criticalMissing.map(c => c.name).join(', ')}`,
+                detail: `Present: ${present.map(c => `<code>${c.name}</code>`).join(', ') || 'none'}<br>Missing: ${missing.map(c => `<code>${c.name}</code>`).join(', ')}`
+            });
+        } else if (missing.length > 0) {
+            results.push({
+                id: 'sec-headers', status: 'warn',
+                title: `${missing.length} optional security header(s) missing`,
+                detail: `Present: ${present.map(c => `<code>${c.name}</code>`).join(', ') || 'none'}<br>Missing: ${missing.map(c => `<code>${c.name}</code>`).join(', ')}`
+            });
+        } else {
+            results.push({
+                id: 'sec-headers', status: 'pass',
+                title: 'All checked security headers present',
+                detail: present.map(c => `<code>${c.name}</code>`).join(', ')
+            });
+        }
+
+        // Test 3: CORS headers
+        const acao = r.headers.get('access-control-allow-origin');
+        if (acao === '*') {
+            results.push({
+                id: 'cors', status: 'fail',
+                title: 'CORS allows all origins (Access-Control-Allow-Origin: *)',
+                detail: `The endpoint returns <code>Access-Control-Allow-Origin: *</code>, meaning any website can submit data to this form endpoint via JavaScript. This enables cross-origin spam attacks.`
+            });
+        } else if (acao) {
+            results.push({
+                id: 'cors', status: 'pass',
+                title: `CORS restricted to: ${esc(acao)}`,
+                detail: `Only the specified origin can make cross-origin requests.`
+            });
+        } else {
+            results.push({
+                id: 'cors', status: 'info',
+                title: 'No CORS header in response',
+                detail: 'The response did not include an <code>Access-Control-Allow-Origin</code> header. Cross-origin requests from browsers may be blocked by default.'
+            });
+        }
+
+        // Test 4: Cookie security flags
+        const cookies = r.headers.get('set-cookie') || '';
+        if (cookies) {
+            const issues = [];
+            if (!cookies.toLowerCase().includes('secure')) issues.push('Missing <code>Secure</code> flag');
+            if (!cookies.toLowerCase().includes('httponly')) issues.push('Missing <code>HttpOnly</code> flag');
+            if (!cookies.toLowerCase().includes('samesite')) issues.push('Missing <code>SameSite</code> attribute');
+
+            if (issues.length > 0) {
+                results.push({
+                    id: 'cookies', status: 'warn',
+                    title: `Cookie security issues: ${issues.length} flag(s) missing`,
+                    detail: issues.join('<br>') + `<div class="detail-pre">${esc(cookies)}</div>`
+                });
+            } else {
+                results.push({
+                    id: 'cookies', status: 'pass',
+                    title: 'Cookies have Secure, HttpOnly, and SameSite flags',
+                    detail: `<div class="detail-pre">${esc(cookies)}</div>`
+                });
+            }
+        }
+    } catch (e) {
+        results.push({ id: 'sec-headers', status: 'info', title: 'Could not retrieve headers', detail: esc(e.message) });
+    }
+
+    return results;
+}
+
+async function testDataHandling(config, signal) {
+    const results = [];
+
+    // Test 1: Sensitive data in URL (GET)
+    if (config.method === 'GET') {
+        const params = new URLSearchParams(config.payload).toString();
+        const sensitiveKeys = Object.keys(config.payload).filter(k =>
+            /pass|secret|token|key|ssn|credit|card|cvv/i.test(k)
+        );
+        if (sensitiveKeys.length > 0) {
+            results.push({
+                id: 'get-sensitive', status: 'fail',
+                title: 'Sensitive fields sent via GET query string',
+                detail: `Fields like <code>${sensitiveKeys.join(', ')}</code> would appear in the URL, browser history, server logs, and any intermediary proxies.<br><br>Full query: <code>?${esc(params)}</code>`
+            });
+        } else {
+            results.push({
+                id: 'get-sensitive', status: 'warn',
+                title: 'Form uses GET method — data visible in URL',
+                detail: 'All form data will be appended to the URL as query parameters. Consider using POST for form submissions to avoid data leakage through URLs, logs, and referrer headers.'
+            });
+        }
+    } else {
+        results.push({
+            id: 'post-method', status: 'pass',
+            title: `Form uses ${config.method} — data sent in request body`,
+            detail: 'Data is not exposed in the URL query string.'
+        });
+    }
+
+    // Test 2: Response data leakage
+    try {
+        const r = await sendRequest(config, {}, signal);
+        let leakedFields = [];
+        for (const [k, v] of Object.entries(config.payload)) {
+            if (v && String(v).length > 2 && r.body.includes(String(v))) {
+                leakedFields.push(k);
+            }
+        }
+        if (leakedFields.length > 0) {
+            results.push({
+                id: 'echo-data', status: 'warn',
+                title: `Response echoes back submitted data: ${leakedFields.join(', ')}`,
+                detail: `The response body contains the values from these fields: <code>${leakedFields.join(', ')}</code>.<br><br>Echoing user input back can indicate:<br>- Input is stored and reflected (potential XSS if unescaped)<br>- Data might be logged verbatim on the server<div class="detail-pre">${esc(r.body.slice(0, 600))}</div>`
+            });
+        } else {
+            results.push({
+                id: 'echo-data', status: 'pass',
+                title: 'Response does not echo submitted form values',
+                detail: 'Submitted field values were not found in the response body.'
+            });
+        }
+    } catch (e) {
+        results.push({ id: 'echo-data', status: 'info', title: 'Echo test inconclusive', detail: esc(e.message) });
+    }
+
+    // Test 3: XSS in response
+    try {
+        const xssPayload = { ...config.payload };
+        const firstKey = Object.keys(xssPayload)[0];
+        if (firstKey) {
+            xssPayload[firstKey] = '<script>alert(1)</script>';
+            const xssConfig = { ...config, payload: xssPayload };
+            const r = await sendRequest(xssConfig, {}, signal);
+            if (r.body.includes('<script>alert(1)</script>')) {
+                results.push({
+                    id: 'xss-reflect', status: 'fail',
+                    title: 'Reflected XSS — script tag echoed unescaped',
+                    detail: `Injected <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> in field <code>${firstKey}</code>. The response reflects it without sanitization.<br><br>This is a strong indicator of a reflected XSS vulnerability.`
+                });
+            } else {
+                results.push({
+                    id: 'xss-reflect', status: 'pass',
+                    title: 'No reflected XSS detected',
+                    detail: 'The injected script tag was either stripped, escaped, or not reflected in the response.'
+                });
+            }
+        }
+    } catch (e) {
+        results.push({ id: 'xss-reflect', status: 'info', title: 'XSS reflection test inconclusive', detail: esc(e.message) });
+    }
+
+    // Test 4: SQL injection indicators
+    try {
+        const sqliPayload = { ...config.payload };
+        const firstKey = Object.keys(sqliPayload)[0];
+        if (firstKey) {
+            sqliPayload[firstKey] = "' OR '1'='1";
+            const sqliConfig = { ...config, payload: sqliPayload };
+            const r = await sendRequest(sqliConfig, {}, signal);
+            const sqlErrors = ['sql syntax', 'mysql', 'sqlite', 'postgresql', 'ora-', 'microsoft sql', 'unclosed quotation', 'unterminated string'];
+            const found = sqlErrors.filter(e => r.body.toLowerCase().includes(e));
+            if (found.length > 0) {
+                results.push({
+                    id: 'sqli', status: 'fail',
+                    title: 'Possible SQL injection — database error in response',
+                    detail: `Sent <code>' OR '1'='1</code> in field <code>${firstKey}</code>. Response contains database error indicators: <code>${found.join(', ')}</code>.<div class="detail-pre">${esc(r.body.slice(0, 600))}</div>`
+                });
+            } else {
+                results.push({
+                    id: 'sqli', status: 'pass',
+                    title: 'No SQL error messages detected',
+                    detail: 'The SQL injection probe did not trigger visible database errors. (Note: blind SQLi is not tested.)'
+                });
+            }
+        }
+    } catch (e) {
+        results.push({ id: 'sqli', status: 'info', title: 'SQL injection test inconclusive', detail: esc(e.message) });
+    }
+
+    // Test 5: Verbose error information
+    try {
+        const badConfig = { ...config, payload: {} };
+        const r = await sendRequest(badConfig, {}, signal);
+        const leakPatterns = ['stack trace', 'traceback', 'at line', 'exception', '/usr/', '/var/', '/home/', 'node_modules', 'vendor/', '.php on line', 'debug'];
+        const found = leakPatterns.filter(p => r.body.toLowerCase().includes(p));
+        if (found.length > 0) {
+            results.push({
+                id: 'info-leak', status: 'warn',
+                title: 'Server may leak internal details in error responses',
+                detail: `Sent an empty payload to trigger errors. Response includes patterns: <code>${found.join(', ')}</code>.<br><br>Verbose errors can reveal server paths, framework versions, and stack traces to attackers.<div class="detail-pre">${esc(r.body.slice(0, 600))}</div>`
+            });
+        } else {
+            results.push({
+                id: 'info-leak', status: 'pass',
+                title: 'No verbose error information leaked',
+                detail: 'Empty payload did not trigger visible stack traces or path disclosures.'
+            });
+        }
+    } catch (e) {
+        results.push({ id: 'info-leak', status: 'info', title: 'Error leakage test inconclusive', detail: esc(e.message) });
+    }
+
+    return results;
+}
+
+// ── Runner ──────────────────────────────────────────
+
+async function runTests() {
+    let config;
+    try {
+        config = getConfig();
+    } catch (e) {
+        alert(e.message);
+        return;
+    }
+
+    abortController = new AbortController();
+    const signal = abortController.signal;
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+
+    const panel = document.getElementById('resultsPanel');
+    panel.classList.remove('hidden');
+    document.getElementById('resultsList').innerHTML = '';
+    document.getElementById('summaryRow').classList.add('hidden');
+    document.getElementById('spinnerWrap').classList.remove('hidden');
+    document.getElementById('resultsTitle').textContent = 'Running tests...';
+    document.getElementById('progressFill').style.width = '0%';
+
+    const suites = [];
+    if (activeTab === 'all' || activeTab === 'spam') suites.push({ name: 'spam', fn: testSpamProtection });
+    if (activeTab === 'all' || activeTab === 'transport') suites.push({ name: 'transport', fn: testTransportSecurity });
+    if (activeTab === 'all' || activeTab === 'storage') suites.push({ name: 'storage', fn: testDataHandling });
+
+    let allResults = [];
+    const totalSuites = suites.length;
+
+    for (let i = 0; i < suites.length; i++) {
+        if (signal.aborted) break;
+        try {
+            const results = await suites[i].fn(config, signal);
+            allResults = allResults.concat(results);
+            results.forEach(r => addResult(r.id, r.status, r.title, r.detail));
+        } catch (e) {
+            if (e.name !== 'AbortError') {
+                addResult(`error-${i}`, 'info', `Suite error: ${suites[i].name}`, esc(e.message));
+            }
+        }
+        document.getElementById('progressFill').style.width = `${((i + 1) / totalSuites) * 100}%`;
+    }
+
+    // Summary
+    const pass = allResults.filter(r => r.status === 'pass').length;
+    const fail = allResults.filter(r => r.status === 'fail').length;
+    const warn = allResults.filter(r => r.status === 'warn').length;
+
+    document.getElementById('passCount').textContent = pass;
+    document.getElementById('failCount').textContent = fail;
+    document.getElementById('warnCount').textContent = warn;
+    document.getElementById('summaryRow').classList.remove('hidden');
+    document.getElementById('spinnerWrap').classList.add('hidden');
+    document.getElementById('resultsTitle').textContent = `Completed — ${allResults.length} tests`;
+    btn.disabled = false;
+}
+
+function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+}
+</script>
+</body>
+</html>
